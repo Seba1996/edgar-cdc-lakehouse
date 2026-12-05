@@ -1,0 +1,49 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+03_lakehouse_dbt/profiles.yml
+
+# Python / uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+dist/
+build/
+
+# dbt artifacts
+**/target/
+**/dbt_packages/
+**/dbt_internal_packages/
+**/logs/
+
+# Debezium local offset and state files
+02_cdc_bridge/data/
+*.dat
+offsets.dat*
+schema-history.dat*
+
+# Local agent and IDE config
+.claude/
+CLAUDE.md
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.gemini/
+AGENTS.md
+.vscode/
+.idea/
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

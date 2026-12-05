@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "description": "Deterministic corporate finance evaluation cases verified against Unity Catalog gold tables at runtime.",
+  "cases": [
+    {
+      "id": "eval_ko_pep_operating_margin_fy",
+      "question": "Compare the FY2024 operating margin of KO and PEP and state which company was higher.",
+      "expected_tools": ["compare_peers"],
+      "reference_sql": "select ticker, operating_margin from ${DATABRICKS_CATALOG}.gold.mart_valuation_ratios where ticker in ('KO', 'PEP') and fiscal_year = 2024 and fiscal_period = 'FY' order by ticker",
+      "tolerance": {
+        "abs_tol": 0.0005,
+        "rel_tol": 0.001
+      },
+      "required_provenance": ["cik", "fiscal_year", "fiscal_period"]
+    },
+    {
+      "id": "eval_aapl_fcf_fy",
+      "question": "What was AAPL's free cash flow for FY2024, and what were operating cash flow and CapEx?",
+      "expected_tools": ["get_financial_statements", "get_valuation_ratios"],
+      "reference_sql": "select FS.operating_cash_flow, FS.capital_expenditures, VR.free_cash_flow from ${DATABRICKS_CATALOG}.gold.fct_financial_statements as FS inner join ${DATABRICKS_CATALOG}.gold.mart_valuation_ratios as VR on FS.statement_key = VR.statement_key where FS.ticker = 'AAPL' and FS.fiscal_year = 2024 and FS.fiscal_period = 'FY'",
+      "tolerance": {
+        "abs_tol": 1000000.0,
+        "rel_tol": 0.0001
+      },
+      "required_provenance": ["cik", "fiscal_year", "fiscal_period", "accession_number"]
+    },
+    {
+      "id": "eval_msft_roic_trend",
+      "question": "Report MSFT's annual ROIC from FY2022 through FY2024 and state whether it increased or decreased.",
+      "expected_tools": ["get_valuation_ratios"],
+      "reference_sql": "select fiscal_year, roic from ${DATABRICKS_CATALOG}.gold.mart_valuation_ratios where ticker = 'MSFT' and fiscal_year between 2022 and 2024 and fiscal_period = 'FY' order by fiscal_year",
+      "tolerance": {
+        "abs_tol": 0.0005,
+        "rel_tol": 0.001
+      },
+      "required_provenance": ["cik", "fiscal_year", "fiscal_period"]
+    },
+    {
+      "id": "eval_debt_to_equity_latest",
+      "question": "What is KO's debt-to-equity ratio in the latest full fiscal year available?",
+      "expected_tools": ["get_valuation_ratios"],
+      "reference_sql": "select fiscal_year, debt_to_equity from ${DATABRICKS_CATALOG}.gold.mart_valuation_ratios where ticker = 'KO' and fiscal_period = 'FY' qualify row_number() over (order by fiscal_year desc) = 1",
+      "tolerance": {
+        "abs_tol": 0.001,
+        "rel_tol": 0.001
+      },
+      "required_provenance": ["cik", "fiscal_year", "fiscal_period"]
+    }
+  ]
+}
