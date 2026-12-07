@@ -1,0 +1,49 @@
+services:
+  volume-batcher:
+    build:
+      context: ./batcher
+      dockerfile: Dockerfile
+    container_name: edgar-volume-batcher
+    restart: unless-stopped
+    ports:
+      - "${CDC_BATCHER_PORT:-8080}:8080"
+    environment:
+      CDC_BATCHER_HOST: "${CDC_BATCHER_HOST:-0.0.0.0}"
+      CDC_BATCHER_PORT: "8080"
+      CDC_BATCH_MAX_EVENTS: "${CDC_BATCH_MAX_EVENTS:-500}"
+      CDC_BATCH_FLUSH_SECONDS: "${CDC_BATCH_FLUSH_SECONDS:-15}"
+      CDC_SINK_BACKEND: "${CDC_SINK_BACKEND:-auto}"
+      CDC_LOCAL_VOLUME_DIR: "/data/local_volume"
+      DATABRICKS_HOST: "${DATABRICKS_HOST:-}"
+      DATABRICKS_TOKEN: "${DATABRICKS_TOKEN:-}"
+      DATABRICKS_VOLUME_PATH: "${DATABRICKS_VOLUME_PATH:-/Volumes/workspace/cdc_raw/events}"
+    volumes:
+      - ./data/local_volume:/data/local_volume
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  debezium-server:
+    image: quay.io/debezium/server:3.0.0.Final
+    container_name: edgar-debezium-server
+    restart: unless-stopped
+    depends_on:
+      volume-batcher:
+        condition: service_healthy
+    environment:
+      NEON_HOST: "${NEON_HOST}"
+      NEON_PORT: "${NEON_PORT:-5432}"
+      NEON_DATABASE: "${NEON_DATABASE}"
+      NEON_USER: "${NEON_USER}"
+      NEON_PASSWORD: "${NEON_PASSWORD}"
+      NEON_SSLMODE: "${NEON_SSLMODE:-require}"
+      DB_SCHEMA: "${DB_SCHEMA:-sec_raw}"
+      NEON_PUBLICATION_NAME: "${NEON_PUBLICATION_NAME:-edgar_cdc_pub}"
+      NEON_SLOT_NAME: "${NEON_SLOT_NAME:-edgar_debezium_slot}"
+      CDC_SINK_URL: "${CDC_SINK_URL:-http://volume-batcher:8080/events}"
+    volumes:
+      - ./debezium/application.properties:/debezium/config/application.properties:ro
+      - ./data/debezium:/debezium/data

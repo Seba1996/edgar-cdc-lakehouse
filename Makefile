@@ -5,7 +5,7 @@ include .env
 export
 endif
 
-.PHONY: help db-init db-drop-slot sec-sync sec-test cdc-up cdc-down cdc-logs dbt-deps dbt-build
+.PHONY: help db-init db-drop-slot sec-sync sec-test cdc-up cdc-down cdc-logs cdc-test dbt-deps dbt-build
 
 help:
 	@echo "Available targets:"
@@ -16,6 +16,7 @@ help:
 	@echo "  make cdc-up        Start Debezium Server and the Volume micro-batcher"
 	@echo "  make cdc-down      Stop the CDC bridge services"
 	@echo "  make cdc-logs      Tail logs from the CDC bridge services"
+	@echo "  make cdc-test      Run offline pytest unit tests for 02_cdc_bridge/batcher"
 	@echo "  make dbt-deps      Install dbt packages for the Databricks project"
 	@echo "  make dbt-build     Run seeds, models, snapshots, and tests in 03_lakehouse_dbt"
 
@@ -41,6 +42,9 @@ cdc-down:
 
 cdc-logs:
 	docker compose --env-file .env -f 02_cdc_bridge/docker-compose.yml logs -f
+
+cdc-test:
+	cd 02_cdc_bridge/batcher && uv run pytest -v
 
 dbt-deps:
 	cd 03_lakehouse_dbt && uv run dbt deps --profiles-dir .
